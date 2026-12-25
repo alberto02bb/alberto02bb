@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   athleteProfiles/{uid}: ownerId (string, immutable, == uid), displayName (string <=100, opt), raceName (string <=120),
+//     raceDate (YYYY-MM-DD), previousHalfTimeSec (number 3600..18000), vdot (number 25..85),
+//     weeklyDays (number 3..6), longRunDay (number 0..6), currentWeeklyKm (number 10..150),
+//     planMethodology ('daniels'|'higdon'|'pfitzinger'), updatedAt (string <=40).
+//   plannedWorkouts/{workoutId}: ownerId (string, immutable, == uid), date (YYYY-MM-DD), title (string <=120),
+//     category ('easy'|'long'|'tempo'|'intervals'|'race'|'recovery'|'rest'), targetDistanceKm (number 0..100),
+//     targetPaceMinSec (number 0..1200), targetPaceMaxSec (number 0..1200), intervalsSyntax (string <=2000),
+//     notes (string <=1000), completed (bool), syncedToIntervals (bool, server-managed),
+//     intervalsEventId (string <=64, opt, server-managed), weekNumber (number 0..52),
+//     phase ('Base'|'Build'|'Peak'|'Taper'|'Race'|'Custom'), createdAt (string <=40, immutable), updatedAt (string <=40).
+//   syncedActivities/{activityId}: server-written via Admin SDK; ownerId (string) read-only by owner.
+//   wellnessLogs/{logId}: server-written via Admin SDK; ownerId (string) read-only by owner.
+//   privateIntegrations/{uid}: server-only Intervals.icu API keys; denied to all clients.
+//
+// Access Matrix:
+//   athleteProfiles/{uid}: get/delete: owner; create/update: owner with strict schema; list: denied.
+//   plannedWorkouts/{workoutId}: get/list: owner (resource.data.ownerId == uid); create/update/delete: owner with strict schema & immutable fields.
+//   syncedActivities/{activityId}: get/list: owner (resource.data.ownerId == uid); write: denied (server only).
+//   wellnessLogs/{logId}: get/list: owner (resource.data.ownerId == uid); write: denied (server only).
+//   privateIntegrations/{uid}: read/write: denied (server only).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidDateStr(s) {
+      return s is string && s.size() == 10 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidAthleteProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'raceName', 'raceDate', 'previousHalfTimeSec',
+          'vdot', 'weeklyDays', 'longRunDay', 'currentWeeklyKm',
+          'planMethodology', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'raceName', 'raceDate', 'previousHalfTimeSec',
+          'vdot', 'weeklyDays', 'longRunDay', 'currentWeeklyKm',
+          'planMethodology', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && data.raceName is string && data.raceName.size() > 0 && data.raceName.size() <= 120
+        && isValidDateStr(data.raceDate)
+        && data.previousHalfTimeSec is number && data.previousHalfTimeSec >= 3600 && data.previousHalfTimeSec <= 18000
+        && data.vdot is number && data.vdot >= 25 && data.vdot <= 85
+        && data.weeklyDays is number && data.weeklyDays >= 3 && data.weeklyDays <= 6
+        && data.longRunDay is number && data.longRunDay >= 0 && data.longRunDay <= 6
+        && data.currentWeeklyKm is number && data.currentWeeklyKm >= 10 && data.currentWeeklyKm <= 150
+        && data.planMethodology in ['daniels', 'higdon', 'pfitzinger']
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidPlannedWorkout(data) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'title', 'category', 'targetDistanceKm',
+          'targetPaceMinSec', 'targetPaceMaxSec', 'intervalsSyntax', 'notes',
+          'completed', 'syncedToIntervals', 'weekNumber', 'phase',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'title', 'category', 'targetDistanceKm',
+          'targetPaceMinSec', 'targetPaceMaxSec', 'intervalsSyntax', 'notes',
+          'completed', 'syncedToIntervals', 'intervalsEventId', 'weekNumber', 'phase',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && isValidDateStr(data.date)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.category in ['easy', 'long', 'tempo', 'intervals', 'race', 'recovery', 'rest']
+        && data.targetDistanceKm is number && data.targetDistanceKm >= 0 && data.targetDistanceKm <= 100
+        && data.targetPaceMinSec is number && data.targetPaceMinSec >= 0 && data.targetPaceMinSec <= 1200
+        && data.targetPaceMaxSec is number && data.targetPaceMaxSec >= 0 && data.targetPaceMaxSec <= 1200
+        && data.intervalsSyntax is string && data.intervalsSyntax.size() <= 2000
+        && data.notes is string && data.notes.size() <= 1000
+        && data.completed is bool
+        && data.syncedToIntervals is bool
+        && (!('intervalsEventId' in data) || (data.intervalsEventId is string && data.intervalsEventId.size() <= 64))
+        && data.weekNumber is number && data.weekNumber >= 0 && data.weekNumber <= 52
+        && data.phase in ['Base', 'Build', 'Peak', 'Taper', 'Race', 'Custom']
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
+    match /athleteProfiles/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidAthleteProfile(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidAthleteProfile(request.resource.data);
+    }
+
+    match /plannedWorkouts/{workoutId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.syncedToIntervals == false
+        && (!('intervalsEventId' in request.resource.data) || request.resource.data.intervalsEventId == '')
+        && isValidPlannedWorkout(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'syncedToIntervals', 'intervalsEventId'])
+        && isValidPlannedWorkout(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /syncedActivities/{activityId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /wellnessLogs/{logId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /privateIntegrations/{userId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

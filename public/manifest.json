@@ -1,0 +1,18 @@
+{
+  "name": "Ritmo 21K",
+  "short_name": "Ritmo 21K",
+  "description": "Seguimiento de carrera y planes personalizados de Media Maratón sincronizados con Huawei Watch GT 6.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E11",
+  "theme_color": "#0B0E11",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

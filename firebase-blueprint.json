@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "AthleteProfile": {
+      "title": "Athlete Profile",
+      "description": "Runner preferences and Half Marathon race goal owned by a single athlete.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "displayName": { "type": "string", "description": "Runner display name", "maxLength": 100 },
+        "raceName": { "type": "string", "description": "Target half marathon race name", "maxLength": 120 },
+        "raceDate": { "type": "string", "description": "Race date YYYY-MM-DD", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "previousHalfTimeSec": { "type": "number", "description": "Previous half marathon finish time in seconds" },
+        "vdot": { "type": "number", "description": "Calculated Daniels VDOT value" },
+        "weeklyDays": { "type": "number", "description": "Training days per week (3-6)" },
+        "longRunDay": { "type": "number", "description": "Day of week for long run (0=Sun..6=Sat)" },
+        "currentWeeklyKm": { "type": "number", "description": "Current weekly volume in km" },
+        "planMethodology": { "type": "string", "description": "daniels | higdon | pfitzinger", "maxLength": 32 },
+        "updatedAt": { "type": "string", "description": "ISO timestamp", "maxLength": 40 }
+      },
+      "required": ["ownerId", "raceName", "raceDate", "previousHalfTimeSec", "vdot", "weeklyDays", "longRunDay", "currentWeeklyKm", "planMethodology", "updatedAt"]
+    },
+    "PlannedWorkout": {
+      "title": "Planned Workout",
+      "description": "Structured running session scheduled on the athlete calendar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "date": { "type": "string", "description": "YYYY-MM-DD", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "title": { "type": "string", "description": "Session title", "maxLength": 120 },
+        "category": { "type": "string", "description": "easy | long | tempo | intervals | race | recovery | rest", "maxLength": 24 },
+        "targetDistanceKm": { "type": "number", "description": "Planned distance in km" },
+        "targetPaceMinSec": { "type": "number", "description": "Fastest target pace sec/km" },
+        "targetPaceMaxSec": { "type": "number", "description": "Slowest target pace sec/km" },
+        "intervalsSyntax": { "type": "string", "description": "Intervals.icu Workout Builder syntax", "maxLength": 2000 },
+        "notes": { "type": "string", "description": "Coaching notes", "maxLength": 1000 },
+        "completed": { "type": "boolean", "description": "Completion flag" },
+        "syncedToIntervals": { "type": "boolean", "description": "Pushed to Intervals.icu" },
+        "intervalsEventId": { "type": "string", "description": "Intervals.icu event ID", "maxLength": 64 },
+        "weekNumber": { "type": "number", "description": "Plan week number" },
+        "phase": { "type": "string", "description": "Base | Build | Peak | Taper | Race | Custom", "maxLength": 24 },
+        "createdAt": { "type": "string", "description": "ISO timestamp", "maxLength": 40 },
+        "updatedAt": { "type": "string", "description": "ISO timestamp", "maxLength": 40 }
+      },
+      "required": ["ownerId", "date", "title", "category", "targetDistanceKm", "targetPaceMinSec", "targetPaceMaxSec", "intervalsSyntax", "notes", "completed", "syncedToIntervals", "weekNumber", "phase", "createdAt", "updatedAt"]
+    },
+    "SyncedActivity": {
+      "title": "Synced Activity",
+      "description": "Server-synced activity from Intervals.icu.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "intervalsId": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "maxLength": 32 },
+        "date": { "type": "string", "maxLength": 10 },
+        "startDateLocal": { "type": "string", "maxLength": 40 },
+        "distanceMeters": { "type": "number" },
+        "movingTimeSec": { "type": "number" },
+        "elapsedTimeSec": { "type": "number" },
+        "recordingTimeSec": { "type": "number" },
+        "pausedTimeSec": { "type": "number" },
+        "pauseAnalyzedVersion": { "type": "number" },
+        "avgPaceSecPerKm": { "type": "number" },
+        "avgHr": { "type": "number" },
+        "maxHr": { "type": "number" },
+        "elevationGain": { "type": "number" },
+        "trainingLoad": { "type": "number" },
+        "cadence": { "type": "number" },
+        "calories": { "type": "number" },
+        "vo2max": { "type": "number" },
+        "syncedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "intervalsId", "name", "type", "date", "distanceMeters", "movingTimeSec", "syncedAt"]
+    },
+    "WellnessLog": {
+      "title": "Wellness Log",
+      "description": "Server-synced daily wellness metrics from Intervals.icu.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 10 },
+        "restingHR": { "type": "number" },
+        "hrv": { "type": "number" },
+        "sleepSecs": { "type": "number" },
+        "sleepScore": { "type": "number" },
+        "steps": { "type": "number" },
+        "weight": { "type": "number" },
+        "vo2max": { "type": "number" },
+        "ctl": { "type": "number" },
+        "atl": { "type": "number" },
+        "syncedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "date", "syncedAt"]
+    },
+    "PrivateIntegration": {
+      "title": "Private Integration",
+      "description": "Strictly server-only Intervals.icu API credentials.",
+      "type": "object",
+      "properties": {
+        "athleteId": { "type": "string", "maxLength": 64 },
+        "apiKey": { "type": "string", "maxLength": 256 },
+        "lastSyncAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["athleteId", "apiKey", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/athleteProfiles/{uid}": {
+      "schema": "AthleteProfile",
+      "description": "Per-user Half Marathon goal and preferences"
+    },
+    "/plannedWorkouts/{workoutId}": {
+      "schema": "PlannedWorkout",
+      "description": "User planned running workouts"
+    },
+    "/syncedActivities/{activityId}": {
+      "schema": "SyncedActivity",
+      "description": "Server-written synced activities from Intervals.icu"
+    },
+    "/wellnessLogs/{logId}": {
+      "schema": "WellnessLog",
+      "description": "Server-written daily wellness metrics from Intervals.icu"
+    },
+    "/privateIntegrations/{uid}": {
+      "schema": "PrivateIntegration",
+      "description": "Server-only Intervals.icu API keys"
+    }
+  }
+}
